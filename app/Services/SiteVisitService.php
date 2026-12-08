@@ -15,6 +15,10 @@ class SiteVisitService
         $data['created_by'] = $createdBy;
         $data['status']     = 'scheduled';
 
+        if (empty($data['project_id'])) {
+            $data['project_id'] = \App\Models\Project::where('name', $data['project_name'])->value('id') ?? $lead->project_id;
+        }
+
         if (empty($data['attended_by'])) {
             $data['attended_by'] = $lead->assigned_to ?? $createdBy;
         }

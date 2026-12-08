@@ -68,6 +68,7 @@ Route::middleware('auth:api')->group(function () {
     Route::get('/site-visits', [SiteVisitController::class, 'index']);
     Route::post('/leads/{lead}/site-visits', [SiteVisitController::class, 'store']);
     Route::patch('/site-visits/{siteVisit}/complete', [SiteVisitController::class, 'complete']);
+    Route::patch('/site-visits/{siteVisit}/status', [SiteVisitController::class, 'updateStatus']);
 
     // Activity Log
     Route::get('/activity', [ActivityLogController::class, 'index']);

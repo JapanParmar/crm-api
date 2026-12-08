@@ -29,8 +29,8 @@ class LeadController extends Controller
         $user  = auth('api')->user();
         $query = Lead::with(['assignedTo:id,name,email', 'project']);
 
-        // Role scope
-        if ($user->hasRole('employee')) {
+        // Role/permission scope
+        if (!$user->can('view-all-leads')) {
             $query->where('assigned_to', $user->id);
         }
 
@@ -84,7 +84,7 @@ class LeadController extends Controller
         $sortDir = $request->input('sort_dir', 'desc') === 'asc' ? 'asc' : 'desc';
         $query->orderBy($sortBy, $sortDir);
 
-        $limit = min((int) $request->input('limit', 25), 100);
+        $limit = min((int) $request->input('limit', 25), 500);
         $leads = $query->paginate($limit);
 
         return response()->json([
@@ -107,7 +107,7 @@ class LeadController extends Controller
     public function counts(Request $request): JsonResponse
     {
         $user = auth('api')->user();
-        $base = $user->hasRole('employee')
+        $base = !$user->can('view-all-leads')
             ? Lead::where('assigned_to', $user->id)
             : Lead::query();
 
@@ -250,7 +250,7 @@ class LeadController extends Controller
 
         $query = Lead::withTrashed()->whereIn('id', $leadIds);
 
-        if ($user->hasRole('employee')) {
+        if (!$user->can('view-all-leads')) {
             $query->where('assigned_to', $user->id);
         }
 
@@ -536,9 +536,12 @@ class LeadController extends Controller
             'description'  => "Lead assignment accepted by " . auth('api')->user()->name,
         ]);
 
+        $lead->load('assignedTo:id,name,email', 'createdBy:id,name', 'project');
+
         return response()->json([
             'success' => true,
             'message' => 'Lead assignment accepted successfully.',
+            'data'    => new LeadResource($lead),
             'lead'    => $lead,
         ]);
     }

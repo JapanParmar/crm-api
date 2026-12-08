@@ -23,7 +23,7 @@ class SiteVisitController extends Controller
         $user  = auth('api')->user();
         $query = SiteVisit::with(['lead:id,name,phone', 'attendedBy:id,name']);
 
-        if ($user->hasRole('employee')) {
+        if (!$user->can('view-all-leads')) {
             $query->where('attended_by', $user->id);
         }
 
@@ -66,7 +66,7 @@ class SiteVisitController extends Controller
     {
         $user = auth('api')->user();
         $base = SiteVisit::query();
-        if ($user->hasRole('employee')) {
+        if (!$user->can('view-all-leads')) {
             $base->where('attended_by', $user->id);
         }
 
@@ -129,6 +129,36 @@ class SiteVisitController extends Controller
             'success' => true,
             'message' => 'Site visit completed.',
             'data'    => new SiteVisitResource($visit),
+        ]);
+    }
+
+    /**
+     * PATCH /api/site-visits/{siteVisit}/status
+     */
+    public function updateStatus(Request $request, SiteVisit $siteVisit): JsonResponse
+    {
+        $user = auth('api')->user();
+        if (!$user->can('view-all-leads') && $siteVisit->attended_by != $user->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Forbidden. You do not have access to this site visit.'
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'status' => ['required', 'string', 'in:' . implode(',', SiteVisit::STATUSES)],
+            'notes'  => ['nullable', 'string'],
+        ]);
+
+        $siteVisit->update([
+            'status' => $validated['status'],
+            'notes'  => $validated['notes'] ?? $siteVisit->notes,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Site visit status updated.',
+            'data'    => new SiteVisitResource($siteVisit->fresh()->load('attendedBy', 'lead')),
         ]);
     }
 }

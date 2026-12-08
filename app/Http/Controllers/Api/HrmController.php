@@ -51,7 +51,7 @@ class HrmController extends Controller
         }
 
         $attendance = Attendance::where('employee_id', $employee->id)
-            ->where('date', $date)
+            ->whereDate('date', $date)
             ->first();
 
         return response()->json([
@@ -119,20 +119,23 @@ class HrmController extends Controller
             ], 400);
         }
 
-        $attendance = Attendance::firstOrCreate(
-            ['employee_id' => $employee->id, 'date' => $today],
-            [
-                'user_id' => $request->user()?->id,
-                'clock_in' => $timeStr,
-                'status' => $now->hour >= 10 ? 'late' : 'present',
-                'ip_address' => $request->ip(),
-                'latitude' => $latitude,
-                'longitude' => $longitude,
-                'notes' => $request->notes,
-            ]
-        );
+        $attendance = Attendance::where('employee_id', $employee->id)
+            ->whereDate('date', $today)
+            ->first();
 
-        if (!$attendance->wasRecentlyCreated && !$attendance->clock_in) {
+        if (!$attendance) {
+            $attendance = Attendance::create([
+                'employee_id' => $employee->id,
+                'date'        => $today,
+                'user_id'     => $request->user()?->id,
+                'clock_in'    => $timeStr,
+                'status'      => $now->hour >= 10 ? 'late' : 'present',
+                'ip_address'  => $request->ip(),
+                'latitude'    => $latitude,
+                'longitude'   => $longitude,
+                'notes'       => $request->notes,
+            ]);
+        } elseif (!$attendance->clock_in) {
             $attendance->update([
                 'clock_in' => $timeStr,
                 'status' => $now->hour >= 10 ? 'late' : 'present',
@@ -157,11 +160,15 @@ class HrmController extends Controller
 
         $today = Carbon::today()->format('Y-m-d');
         $attendance = Attendance::where('employee_id', $employee->id)
-            ->where('date', $today)
+            ->whereDate('date', $today)
             ->first();
 
-        if (!$attendance) {
+        if (!$attendance || !$attendance->clock_in) {
             return response()->json(['success' => false, 'message' => 'No clock-in record found for today.'], 400);
+        }
+
+        if ($attendance->clock_out) {
+            return response()->json(['success' => false, 'message' => 'You have already clocked out for today.'], 400);
         }
 
         $now = Carbon::now();
@@ -183,7 +190,7 @@ class HrmController extends Controller
     public function attendances(Request $request): JsonResponse
     {
         $user = $request->user();
-        $isHR = $user->hasRole(['admin', 'super-admin']) || $user->can('manage-users');
+        $isHR = $user->hasRole(['admin', 'superadmin', 'hr']) || $user->can('manage-users');
 
         $query = Attendance::with(['employee', 'user']);
 
@@ -202,8 +209,8 @@ class HrmController extends Controller
             $query->where('status', $request->status);
         }
 
-        if ($request->has('date')) {
-            $query->where('date', $request->date);
+        if ($request->filled('date')) {
+            $query->whereDate('date', $request->date);
         }
 
         $attendances = $query->orderBy('date', 'desc')->paginate($request->get('limit', 15));
@@ -212,6 +219,8 @@ class HrmController extends Controller
             'success' => true,
             'data' => $attendances->items(),
             'meta' => [
+                'page'         => $attendances->currentPage(),
+                'limit'        => $attendances->perPage(),
                 'current_page' => $attendances->currentPage(),
                 'total_pages'  => $attendances->lastPage(),
                 'total'        => $attendances->total(),
@@ -226,7 +235,7 @@ class HrmController extends Controller
     public function leaves(Request $request): JsonResponse
     {
         $user = $request->user();
-        $isHR = $user->hasRole(['admin', 'super-admin']) || $user->can('manage-users');
+        $isHR = $user->hasRole(['admin', 'superadmin', 'hr']) || $user->can('manage-users');
 
         $query = Leave::with(['employee', 'approver']);
 
@@ -251,6 +260,8 @@ class HrmController extends Controller
             'success' => true,
             'data' => $leaves->items(),
             'meta' => [
+                'page'         => $leaves->currentPage(),
+                'limit'        => $leaves->perPage(),
                 'current_page' => $leaves->currentPage(),
                 'total_pages'  => $leaves->lastPage(),
                 'total'        => $leaves->total(),
@@ -297,7 +308,7 @@ class HrmController extends Controller
     public function updateLeaveStatus(Request $request, Leave $leave): JsonResponse
     {
         $user = $request->user();
-        if (!$user->hasRole(['admin', 'super-admin']) && !$user->can('manage-users')) {
+        if (!$user->hasRole(['admin', 'superadmin', 'hr']) && !$user->can('manage-users')) {
             return response()->json(['success' => false, 'message' => 'Unauthorized to approve/reject leaves.'], 403);
         }
 
@@ -326,7 +337,7 @@ class HrmController extends Controller
     public function payrolls(Request $request): JsonResponse
     {
         $user = $request->user();
-        $isHR = $user->hasRole(['admin', 'super-admin']) || $user->can('manage-users');
+        $isHR = $user->hasRole(['admin', 'superadmin', 'hr']) || $user->can('manage-users');
 
         $query = Payroll::with('employee');
 
@@ -354,6 +365,8 @@ class HrmController extends Controller
             'success' => true,
             'data' => $payrolls->items(),
             'meta' => [
+                'page'         => $payrolls->currentPage(),
+                'limit'        => $payrolls->perPage(),
                 'current_page' => $payrolls->currentPage(),
                 'total_pages'  => $payrolls->lastPage(),
                 'total'        => $payrolls->total(),
@@ -364,7 +377,7 @@ class HrmController extends Controller
     public function processPayroll(Request $request): JsonResponse
     {
         $user = $request->user();
-        if (!$user->hasRole(['admin', 'super-admin']) && !$user->can('manage-users')) {
+        if (!$user->hasRole(['admin', 'superadmin', 'hr']) && !$user->can('manage-users')) {
             return response()->json(['success' => false, 'message' => 'Unauthorized to process payroll.'], 403);
         }
 

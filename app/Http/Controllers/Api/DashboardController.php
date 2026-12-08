@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Services\DashboardService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
@@ -14,14 +15,16 @@ class DashboardController extends Controller
      * GET /api/dashboard
      * Returns role-appropriate stats.
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $user = auth('api')->user();
+        $user     = auth('api')->user();
+        $dateFrom = $request->input('date_from');
+        $dateTo   = $request->input('date_to');
 
         if ($user->hasAnyRole(['admin', 'superadmin'])) {
-            $stats        = $this->dashboard->adminStats();
+            $stats         = $this->dashboard->adminStats($dateFrom, $dateTo);
             $todaySchedule = $this->dashboard->todaySchedule();
-            $team         = $this->dashboard->teamPerformance();
+            $team          = $this->dashboard->teamPerformance();
 
             return response()->json([
                 'success' => true,
@@ -36,7 +39,7 @@ class DashboardController extends Controller
         }
 
         // Employee view — scoped to their own data
-        $stats        = $this->dashboard->employeeStats($user->id);
+        $stats         = $this->dashboard->employeeStats($user->id, $dateFrom, $dateTo);
         $todaySchedule = $this->dashboard->todaySchedule($user->id);
 
         return response()->json([

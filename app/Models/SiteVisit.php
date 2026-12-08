@@ -13,6 +13,7 @@ class SiteVisit extends Model
 
     protected $fillable = [
         'lead_id',
+        'project_id',
         'attended_by',
         'project_name',
         'location',

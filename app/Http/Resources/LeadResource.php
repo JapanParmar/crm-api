@@ -71,6 +71,10 @@ class LeadResource extends JsonResource
             'last_contacted_at' => $this->last_contacted_at,
             'next_follow_up_at' => $this->next_follow_up_at,
             'assigned_at'       => $this->assigned_at,
+            'assignment_status' => $this->assignment_status,
+            'accepted_at'       => $this->accepted_at,
+            'sla_expires_at'    => $this->sla_expires_at,
+            'reassigned_from'   => $this->reassigned_from,
             'created_at'        => $this->created_at,
             'updated_at'        => $this->updated_at,
         ];

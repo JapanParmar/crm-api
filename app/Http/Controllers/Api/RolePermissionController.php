@@ -49,12 +49,16 @@ class RolePermissionController extends Controller
      */
     public function createRole(Request $request): JsonResponse
     {
+        $request->merge([
+            'name' => strtolower(trim((string) $request->input('name'))),
+        ]);
+
         $request->validate([
-            'name' => 'required|string|unique:roles,name',
+            'name' => 'required|string|max:100|unique:roles,name',
         ]);
 
         $role = Role::create([
-            'name'       => strtolower($request->name),
+            'name'       => $request->name,
             'guard_name' => 'api',
         ]);
 

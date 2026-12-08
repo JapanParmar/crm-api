@@ -19,7 +19,7 @@ class ActivityLogController extends Controller
         $user  = auth('api')->user();
         $query = ActivityLog::with(['lead:id,name,lead_number', 'performedBy:id,name']);
 
-        if ($user->hasRole('employee')) {
+        if (!$user->can('view-activity-log') && !$user->hasAnyRole(['admin', 'superadmin'])) {
             $query->where('performed_by', $user->id);
         }
 
@@ -29,6 +29,14 @@ class ActivityLogController extends Controller
 
         if ($leadId = $request->input('lead_id')) {
             $query->where('lead_id', $leadId);
+        }
+
+        if ($dateFrom = $request->input('date_from')) {
+            $query->whereDate('created_at', '>=', $dateFrom);
+        }
+
+        if ($dateTo = $request->input('date_to')) {
+            $query->whereDate('created_at', '<=', $dateTo);
         }
 
         $query->orderByDesc('created_at');

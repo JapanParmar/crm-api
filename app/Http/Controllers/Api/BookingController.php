@@ -128,6 +128,13 @@ class BookingController extends Controller
         ]);
 
         $booking->update($validated);
+        $booking->load([
+            'unit:id,unit_number,floor_number,bhk_type,status,tower_id',
+            'unit.tower:id,tower_name,project_id',
+            'unit.tower.project:id,name,code',
+            'lead:id,lead_number,name,phone',
+            'assignedTo:id,name',
+        ]);
 
         return response()->json([
             'success' => true,

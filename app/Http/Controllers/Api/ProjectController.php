@@ -112,6 +112,16 @@ class ProjectController extends Controller
             'description'        => 'nullable|string',
             'amenities'          => 'nullable|array',
             'manager_id'         => 'nullable|exists:users,id',
+            'sr_no'              => 'nullable|string|max:50',
+            'project_type'       => 'nullable|string|max:255',
+            'project_status'     => 'nullable|string|max:255',
+            'passession'         => 'nullable|string|max:255',
+            'price'              => 'nullable|string|max:255',
+            'size_sqft'          => 'nullable|string|max:255',
+            'contact_person'     => 'nullable|string|max:255',
+            'contact_number'     => 'nullable|string|max:50',
+            'brochure_link'      => 'nullable|string|max:2048',
+            'remarks'            => 'nullable|string',
         ]);
 
         $validated['created_by'] = auth('api')->id();
@@ -184,6 +194,16 @@ class ProjectController extends Controller
             'description'        => 'nullable|string',
             'amenities'          => 'nullable|array',
             'manager_id'         => 'nullable|exists:users,id',
+            'sr_no'              => 'nullable|string|max:50',
+            'project_type'       => 'nullable|string|max:255',
+            'project_status'     => 'nullable|string|max:255',
+            'passession'         => 'nullable|string|max:255',
+            'price'              => 'nullable|string|max:255',
+            'size_sqft'          => 'nullable|string|max:255',
+            'contact_person'     => 'nullable|string|max:255',
+            'contact_number'     => 'nullable|string|max:50',
+            'brochure_link'      => 'nullable|string|max:2048',
+            'remarks'            => 'nullable|string',
         ]);
 
         $project->update($validated);

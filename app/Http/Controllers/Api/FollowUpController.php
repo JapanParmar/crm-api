@@ -24,7 +24,7 @@ class FollowUpController extends Controller
         $user  = auth('api')->user();
         $query = FollowUp::with(['lead:id,name,phone', 'assignedTo:id,name']);
 
-        if ($user->hasRole('employee')) {
+        if (!$user->can('view-all-leads')) {
             $query->where('assigned_to', $user->id);
         }
 
@@ -74,7 +74,7 @@ class FollowUpController extends Controller
     {
         $user  = auth('api')->user();
         $base  = FollowUp::query();
-        if ($user->hasRole('employee')) {
+        if (!$user->can('view-all-leads')) {
             $base->where('assigned_to', $user->id);
         }
 

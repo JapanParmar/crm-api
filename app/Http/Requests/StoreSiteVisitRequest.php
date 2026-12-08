@@ -16,6 +16,7 @@ class StoreSiteVisitRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'project_id'   => ['nullable', 'exists:projects,id'],
             'project_name' => ['required', 'string', 'max:255'],
             'location'     => ['nullable', 'string', 'max:255'],
             'scheduled_at' => ['required', 'date'],

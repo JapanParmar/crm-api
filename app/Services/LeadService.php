@@ -82,6 +82,21 @@ class LeadService
     public function update(Lead $lead, array $data, int $updatedBy): Lead
     {
         $oldStatus = $lead->status;
+        $oldAssignedTo = $lead->assigned_to;
+
+        $assignmentChanged = array_key_exists('assigned_to', $data) && $data['assigned_to'] != $oldAssignedTo;
+        if ($assignmentChanged) {
+            if (!empty($data['assigned_to'])) {
+                $data['assigned_at']       = now();
+                $data['assignment_status'] = 'pending';
+                $data['sla_expires_at']    = now()->addMinutes(15);
+            } else {
+                $data['assigned_to']       = null;
+                $data['assigned_at']       = null;
+                $data['assignment_status'] = null;
+                $data['sla_expires_at']    = null;
+            }
+        }
 
         $lead->update($data);
 
@@ -95,18 +110,28 @@ class LeadService
             );
         }
 
-        if (isset($data['assigned_to']) && $data['assigned_to'] !== $lead->getOriginal('assigned_to')) {
-            $assignee = User::find($data['assigned_to']);
-            $this->activityLog->log(
-                $lead->id,
-                $updatedBy,
-                'assigned',
-                "Lead assigned to {$assignee?->name}.",
-                ['assigned_to' => $data['assigned_to']]
-            );
+        if ($assignmentChanged) {
+            if (!empty($data['assigned_to'])) {
+                $assignee = User::find($data['assigned_to']);
+                $this->activityLog->log(
+                    $lead->id,
+                    $updatedBy,
+                    'assigned',
+                    "Lead assigned to {$assignee?->name}.",
+                    ['assigned_to' => $data['assigned_to']]
+                );
+            } else {
+                $this->activityLog->log(
+                    $lead->id,
+                    $updatedBy,
+                    'assigned',
+                    'Lead unassigned.',
+                    ['assigned_to' => null]
+                );
+            }
         }
 
-        return $lead->refresh()->load('assignedTo', 'createdBy');
+        return $lead->refresh()->load('assignedTo', 'createdBy', 'project');
     }
 
     /**

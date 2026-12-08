@@ -32,8 +32,8 @@ class ReportController extends Controller
 
         // Source effectiveness
         $sourceEffectiveness = Lead::select('source', DB::raw('count(*) as total'), 
-            DB::raw('SUM(CASE WHEN status = "closed_won" THEN 1 ELSE 0 END) as won'),
-            DB::raw('SUM(CASE WHEN status = "closed_lost" THEN 1 ELSE 0 END) as lost')
+            DB::raw("SUM(CASE WHEN status = 'closed_won' THEN 1 ELSE 0 END) as won"),
+            DB::raw("SUM(CASE WHEN status = 'closed_lost' THEN 1 ELSE 0 END) as lost")
         )
             ->whereBetween(DB::raw('DATE(created_at)'), [$startDate, $endDate])
             ->groupBy('source')
@@ -72,10 +72,14 @@ class ReportController extends Controller
             ->get();
 
         // Deal cycle times (average difference in days between lead creation and closed_won)
+        $avgCycleExpr = DB::connection()->getDriverName() === 'sqlite'
+            ? 'AVG(julianday(updated_at) - julianday(created_at)) as avg_days'
+            : 'AVG(TIMESTAMPDIFF(DAY, created_at, updated_at)) as avg_days';
+
         $avgCycleDays = Lead::where('status', 'closed_won')
             ->whereNotNull('accepted_at')
             ->whereBetween(DB::raw('DATE(updated_at)'), [$startDate, $endDate])
-            ->select(DB::raw('AVG(TIMESTAMPDIFF(DAY, created_at, updated_at)) as avg_days'))
+            ->select(DB::raw($avgCycleExpr))
             ->first();
 
         return response()->json([
@@ -199,7 +203,7 @@ class ReportController extends Controller
 
         $data = Lead::select('source', 
             DB::raw('count(*) as leads_count'),
-            DB::raw('SUM(CASE WHEN status = "closed_won" THEN 1 ELSE 0 END) as sales_count')
+            DB::raw("SUM(CASE WHEN status = 'closed_won' THEN 1 ELSE 0 END) as sales_count")
         )
             ->whereIn('source', $marketingSources)
             ->groupBy('source')
@@ -240,11 +244,15 @@ class ReportController extends Controller
                 ->count();
 
             // Average response/acceptance time in minutes
+            $avgAcceptExpr = DB::connection()->getDriverName() === 'sqlite'
+                ? 'AVG((julianday(accepted_at) - julianday(assigned_at)) * 1440.0) as avg_mins'
+                : 'AVG(TIMESTAMPDIFF(MINUTE, assigned_at, accepted_at)) as avg_mins';
+
             $avgAcceptTime = Lead::where('assigned_to', $user->id)
                 ->where('assignment_status', 'accepted')
                 ->whereNotNull('assigned_at')
                 ->whereNotNull('accepted_at')
-                ->select(DB::raw('AVG(TIMESTAMPDIFF(MINUTE, assigned_at, accepted_at)) as avg_mins'))
+                ->select(DB::raw($avgAcceptExpr))
                 ->first();
 
             return [

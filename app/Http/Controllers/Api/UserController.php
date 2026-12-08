@@ -48,7 +48,8 @@ class UserController extends Controller
                 'name'               => $user->name,
                 'email'              => $user->email,
                 'phone'              => $user->phone,
-                'is_active'          => $user->is_active,
+                'is_active'          => (bool) $user->is_active,
+                'profile_image'      => $user->profile_image,
                 'roles'              => $roles,
                 'assigned_leads'     => \App\Models\Lead::where('assigned_to', $user->id)->count(),
                 'closed_deals'       => \App\Models\Lead::where('assigned_to', $user->id)->where('status', 'closed_won')->count(),
@@ -69,8 +70,8 @@ class UserController extends Controller
      */
     public function employees(): JsonResponse
     {
-        $employees = User::role('employee', 'api')
-            ->where('is_active', true)
+        $employees = User::where('is_active', true)
+            ->whereHas('roles', fn($q) => $q->where('name', '!=', 'superadmin'))
             ->orderBy('name')
             ->get(['id', 'name', 'email', 'phone']);
 
@@ -121,15 +122,18 @@ class UserController extends Controller
     public function update(Request $request, User $user): JsonResponse
     {
         $validated = $request->validate([
-            'name'      => ['sometimes', 'string', 'max:255'],
+            'name'      => ['sometimes', 'required', 'string', 'max:255'],
+            'email'     => ['sometimes', 'required', 'email', 'max:255', 'unique:users,email,' . $user->id],
             'phone'     => ['nullable', 'string', 'max:20'],
             'is_active' => ['sometimes', 'boolean'],
             'role'      => ['sometimes', 'string', 'exists:roles,name'],
-            'password'  => ['sometimes', 'string', 'min:8'],
+            'password'  => ['nullable', 'string', 'min:8'],
         ]);
 
-        if (isset($validated['password'])) {
+        if (!empty($validated['password'])) {
             $validated['password'] = Hash::make($validated['password']);
+        } else {
+            unset($validated['password']);
         }
 
         if (isset($validated['role'])) {

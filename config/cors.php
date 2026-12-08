@@ -21,7 +21,7 @@ return [
 
     'allowed_origins' => array_filter([
         'http://localhost:3000',
-        'https://crm-bricks.vercel.app',
+        'https://crm-apex.vercel.app',
         env('FRONTEND_URL'),
     ]),
 

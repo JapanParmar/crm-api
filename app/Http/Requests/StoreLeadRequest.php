@@ -25,6 +25,7 @@ class StoreLeadRequest extends FormRequest
             'service_type'       => ['nullable', Rule::in(Lead::SERVICE_TYPES)],
             'status'             => ['nullable', Rule::in(Lead::STATUSES)],
             'priority'           => ['nullable', Rule::in(Lead::PRIORITIES)],
+            'project_id'         => ['nullable', 'exists:projects,id'],
             'property_type'      => ['nullable', Rule::in(Lead::PROPERTY_TYPES)],
             'budget_min'         => ['nullable', 'integer', 'min:0'],
             'budget_max'         => ['nullable', 'integer', 'min:0'],

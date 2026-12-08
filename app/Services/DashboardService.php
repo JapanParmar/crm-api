@@ -13,17 +13,25 @@ class DashboardService
     /**
      * Stats for the admin dashboard.
      */
-    public function adminStats(): array
+    public function adminStats(?string $dateFrom = null, ?string $dateTo = null): array
     {
-        $now = now();
+        $leadScope = function ($query) use ($dateFrom, $dateTo) {
+            if ($dateFrom) {
+                $query->whereDate('created_at', '>=', $dateFrom);
+            }
+            if ($dateTo) {
+                $query->whereDate('created_at', '<=', $dateTo);
+            }
+            return $query;
+        };
 
-        $totalLeads   = Lead::count();
-        $assignedLeads = Lead::whereNotNull('assigned_to')->count();
-        $newLeads     = Lead::byStatus('new')->count();
-        $newToday     = Lead::createdToday()->count();
-        $closedWon    = Lead::byStatus('closed_won')->count();
-        $closedLost   = Lead::byStatus('closed_lost')->count();
-        $activeLeads  = Lead::whereNotIn('status', ['closed_won', 'closed_lost'])->count();
+        $totalLeads    = $leadScope(Lead::query())->count();
+        $assignedLeads = $leadScope(Lead::whereNotNull('assigned_to'))->count();
+        $newLeads      = $leadScope(Lead::byStatus('new'))->count();
+        $newToday      = Lead::createdToday()->count();
+        $closedWon     = $leadScope(Lead::byStatus('closed_won'))->count();
+        $closedLost    = $leadScope(Lead::byStatus('closed_lost'))->count();
+        $activeLeads   = $leadScope(Lead::whereNotIn('status', ['closed_won', 'closed_lost']))->count();
 
         $pendingFollowUps = FollowUp::scheduled()->count();
         $overdueFollowUps = FollowUp::overdue()->count();
@@ -38,7 +46,7 @@ class DashboardService
             : 0;
 
         // Leads by source (top 8)
-        $leadsBySource = Lead::select('source', DB::raw('count(*) as count'))
+        $leadsBySource = $leadScope(Lead::select('source', DB::raw('count(*) as count')))
             ->groupBy('source')
             ->orderByDesc('count')
             ->limit(8)
@@ -46,13 +54,13 @@ class DashboardService
             ->toArray();
 
         // Leads by status
-        $leadsByStatus = Lead::select('status', DB::raw('count(*) as count'))
+        $leadsByStatus = $leadScope(Lead::select('status', DB::raw('count(*) as count')))
             ->groupBy('status')
             ->pluck('count', 'status')
             ->toArray();
 
         // Cold leads: no contact in 5+ days and not closed
-        $coldLeads = Lead::whereNotIn('status', ['closed_won', 'closed_lost'])
+        $coldLeads = $leadScope(Lead::whereNotIn('status', ['closed_won', 'closed_lost']))
             ->where(function ($q) {
                 $q->whereNull('last_contacted_at')
                   ->orWhere('last_contacted_at', '<', now()->subDays(5));
@@ -63,14 +71,14 @@ class DashboardService
         $missedFollowUps = FollowUp::where('status', 'missed')->count();
 
         // Leads by service type (new_project, resale, rental)
-        $leadsByServiceType = Lead::select('service_type', DB::raw('count(*) as count'))
+        $leadsByServiceType = $leadScope(Lead::select('service_type', DB::raw('count(*) as count')))
             ->whereNotNull('service_type')
             ->groupBy('service_type')
             ->pluck('count', 'service_type')
             ->toArray();
 
         // Leads by city (top 10)
-        $leadsByCity = Lead::select('city', DB::raw('count(*) as count'))
+        $leadsByCity = $leadScope(Lead::select('city', DB::raw('count(*) as count')))
             ->whereNotNull('city')
             ->where('city', '!=', '')
             ->groupBy('city')
@@ -148,14 +156,25 @@ class DashboardService
     /**
      * Stats for an employee dashboard (scoped to their own data).
      */
-    public function employeeStats(int $userId): array
+    public function employeeStats(int $userId, ?string $dateFrom = null, ?string $dateTo = null): array
     {
-        $myLeads          = Lead::where('assigned_to', $userId)->count();
+        $leadScope = function ($query) use ($userId, $dateFrom, $dateTo) {
+            $query->where('assigned_to', $userId);
+            if ($dateFrom) {
+                $query->whereDate('created_at', '>=', $dateFrom);
+            }
+            if ($dateTo) {
+                $query->whereDate('created_at', '<=', $dateTo);
+            }
+            return $query;
+        };
+
+        $myLeads           = $leadScope(Lead::query())->count();
         $myPendingFollowUps = FollowUp::where('assigned_to', $userId)->scheduled()->count();
         $myOverdueFollowUps = FollowUp::where('assigned_to', $userId)->overdue()->count();
-        $myTodayFollowUps = FollowUp::where('assigned_to', $userId)->today()->where('status', 'scheduled')->count();
+        $myTodayFollowUps  = FollowUp::where('assigned_to', $userId)->today()->where('status', 'scheduled')->count();
         $myTodaySiteVisits = SiteVisit::where('attended_by', $userId)->today()->where('status', 'scheduled')->count();
-        $myClosedWon      = Lead::where('assigned_to', $userId)->byStatus('closed_won')->count();
+        $myClosedWon       = $leadScope(Lead::byStatus('closed_won'))->count();
 
         return [
             'my_leads'              => $myLeads,

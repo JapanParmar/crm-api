@@ -118,6 +118,20 @@ class EmployeeController extends Controller
             'hra'                     => 'nullable|numeric|min:0',
             'allowances'              => 'nullable|numeric|min:0',
             'deductions'              => 'nullable|numeric|min:0',
+            'sr_no'                   => 'nullable|string|max:50',
+            'dob'                     => 'nullable|string|max:50',
+            'gender'                  => 'nullable|string|max:30',
+            'personal_phone'          => 'nullable|string|max:30',
+            'office_phone'            => 'nullable|string|max:30',
+            'personal_email'          => 'nullable|string|max:255',
+            'office_email'            => 'nullable|string|max:255',
+            'manager'                 => 'nullable|string|max:255',
+            'device_assigned'         => 'nullable|string|max:255',
+            'laptop_model'            => 'nullable|string|max:255',
+            'laptop_serial_number'    => 'nullable|string|max:255',
+            'mobile_model'            => 'nullable|string|max:255',
+            'mobile_serial_number'    => 'nullable|string|max:255',
+            'location'                => 'nullable|string|max:255',
         ]);
 
         $employee = Employee::create($validated);
@@ -175,6 +189,20 @@ class EmployeeController extends Controller
             'hra'                     => 'nullable|numeric|min:0',
             'allowances'              => 'nullable|numeric|min:0',
             'deductions'              => 'nullable|numeric|min:0',
+            'sr_no'                   => 'nullable|string|max:50',
+            'dob'                     => 'nullable|string|max:50',
+            'gender'                  => 'nullable|string|max:30',
+            'personal_phone'          => 'nullable|string|max:30',
+            'office_phone'            => 'nullable|string|max:30',
+            'personal_email'          => 'nullable|string|max:255',
+            'office_email'            => 'nullable|string|max:255',
+            'manager'                 => 'nullable|string|max:255',
+            'device_assigned'         => 'nullable|string|max:255',
+            'laptop_model'            => 'nullable|string|max:255',
+            'laptop_serial_number'    => 'nullable|string|max:255',
+            'mobile_model'            => 'nullable|string|max:255',
+            'mobile_serial_number'    => 'nullable|string|max:255',
+            'location'                => 'nullable|string|max:255',
         ]);
 
         $employee->update($validated);
